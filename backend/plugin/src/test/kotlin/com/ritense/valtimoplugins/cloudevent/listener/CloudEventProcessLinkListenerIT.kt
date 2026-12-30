@@ -170,6 +170,53 @@ internal class CloudEventProcessLinkListenerIT : BaseIntegrationTest() {
     }
 
     @Test
+    fun `should continue only the process instance whose own variable holds the event type`() {
+        val key = "cloud-event-it-${UUID.randomUUID()}"
+        val processDefinitionId =
+            deploy(
+                Bpmn
+                    .createExecutableProcess(key)
+                    .operatonHistoryTimeToLive(1)
+                    .startEvent()
+                    .operatonExecutionListenerExpression(
+                        "end",
+                        "\${execution.setVariable('expectedType', '$receivedType.'.concat(execution.businessKey))}",
+                    ).receiveTask("WaitForEvent")
+                    .intermediateCatchEvent("WaitForMessage")
+                    .message("CloudEventIt$key")
+                    .receiveTask("Done")
+                    .endEvent()
+                    .done(),
+            )
+        val filter = "pv:expectedType"
+        link(processDefinitionId, "WaitForEvent", ActivityTypeWithEventName.RECEIVE_TASK_END, filter)
+        link(processDefinitionId, "WaitForMessage", ActivityTypeWithEventName.INTERMEDIATE_CATCH_EVENT_END, filter)
+        val (first, second) =
+            listOf("1", "2").map {
+                runtimeService.startProcessInstanceById(processDefinitionId, it).id
+            }
+        val withoutVariable = runtimeService.startProcessInstanceById(processDefinitionId, "3").id
+        runtimeService.removeVariable(withoutVariable, "expectedType")
+
+        listener.handle(event(type = receivedType))
+        assertEquals(listOf("WaitForEvent"), runtimeService.getActiveActivityIds(first))
+
+        listener.handle(event(type = "$receivedType.1"))
+        assertEquals(listOf("WaitForMessage"), runtimeService.getActiveActivityIds(first))
+        assertEquals(listOf("WaitForEvent"), runtimeService.getActiveActivityIds(second))
+
+        listener.handle(event(type = "$receivedType.2"))
+        assertEquals(listOf("WaitForMessage"), runtimeService.getActiveActivityIds(second))
+
+        listener.handle(event(type = "$receivedType.2"))
+        assertEquals(listOf("WaitForMessage"), runtimeService.getActiveActivityIds(first))
+        assertEquals(listOf("Done"), runtimeService.getActiveActivityIds(second))
+        assertEquals(listOf("WaitForEvent"), runtimeService.getActiveActivityIds(withoutVariable))
+
+        listOf(first, second, withoutVariable).forEach { runtimeService.deleteProcessInstance(it, "test finished") }
+    }
+
+    @Test
     fun `should leave a suspended process instance waiting and continue the others`() {
         val key = "cloud-event-it-${UUID.randomUUID()}"
         val processDefinitionId =
