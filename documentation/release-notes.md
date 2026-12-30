@@ -2,11 +2,14 @@
 
 Overzicht van wijzigingen per versie van de Cloud Event-plugin.
 
-## Nog niet uitgebracht
+## 1.1.0
 
-Het event type-filter van de receive-actie ondersteunt nu value resolvers, zoals `pv:eventType`. De waarde wordt per
-wachtend proces bepaald, zodat een event alleen het proces voortzet waarvan de eigen waarde gelijk is aan het event type.
-Een message start event heeft nog geen proces en vergelijkt het filter daarom nog steeds letterlijk.
+Bij de actie 'Cloud Event ontvangen' kan het veld 'Event type' nu ook een waarde uit het proces bevatten, bijvoorbeeld
+`pv:eventType`. Een binnenkomend event zet dan alleen het proces voort waarvoor het bedoeld is, in plaats van alle
+processen die op dat moment op het event wachten.
+
+Dit werkt niet als de actie aan een startevent is gekoppeld: daar moet het event type nog steeds letterlijk worden
+ingevuld.
 
 ## 1.0.0
 
