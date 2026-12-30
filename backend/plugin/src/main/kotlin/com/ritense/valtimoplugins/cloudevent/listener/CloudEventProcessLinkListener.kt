@@ -23,6 +23,7 @@ import com.ritense.document.domain.impl.request.NewDocumentRequest
 import com.ritense.document.service.DocumentService
 import com.ritense.inbox.ValtimoEvent
 import com.ritense.inbox.ValtimoEventHandler
+import com.ritense.outbox.OutboxContext
 import com.ritense.plugin.domain.PluginProcessLink
 import com.ritense.processdocument.domain.ProcessDefinitionId
 import com.ritense.processdocument.domain.impl.OperatonProcessInstanceId
@@ -182,13 +183,16 @@ open class CloudEventProcessLinkListener(
         wait: Wait,
     ): String? =
         try {
-            resolveTransaction.execute {
-                operatonExecutionRepository
-                    .findById(wait.executionId)
-                    .orElse(null)
-                    ?.let { valueResolverService.resolveValues(wait.processInstanceId, it, listOf(filter))[filter] }
-                    ?.toString()
-                    ?.trim()
+            resolveTransaction.execute { status ->
+                status.setRollbackOnly()
+                OutboxContext.runWithSuppressedOutbox {
+                    operatonExecutionRepository
+                        .findById(wait.executionId)
+                        .orElse(null)
+                        ?.let { valueResolverService.resolveValues(wait.processInstanceId, it, listOf(filter))[filter] }
+                        ?.toString()
+                        ?.trim()
+                }
             }
         } catch (e: Exception) {
             logger.warn(e) {
