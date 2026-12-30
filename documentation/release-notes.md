@@ -2,6 +2,12 @@
 
 Overzicht van wijzigingen per versie van de Cloud Event-plugin.
 
+## Nog niet uitgebracht
+
+Het event type-filter van de receive-actie ondersteunt nu value resolvers, zoals `pv:eventType`. De waarde wordt per
+wachtend proces bepaald, zodat een event alleen het proces voortzet waarvan de eigen waarde gelijk is aan het event type.
+Een message start event heeft nog geen proces en vergelijkt het filter daarom nog steeds letterlijk.
+
 ## 1.0.0
 
 Vereist Valtimo 13.58.0 of hoger. De plugin is bijgewerkt naar Spring Boot 4 en Jackson 3 en werkt daardoor niet
